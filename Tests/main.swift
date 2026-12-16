@@ -102,11 +102,26 @@ app.setActivationPolicy(.accessory)
 app.finishLaunching()
 let ui = PermissionWindow()
 ui.update(.permission)
-expect(ui.window.contentView!.bounds.size == NSSize(width: 320, height: 208), "Compact setup window")
+expect(ui.window.contentView!.bounds.size == NSSize(width: 320, height: 240), "Compact setup window")
 ui.update(.eventAccess)
 expect(ui.state == .eventAccess, "Event posting has its own setup state")
 ui.update(.ready)
 expect(ui.state == .ready, "Ready follows actual engine startup")
+let column = ui.window.contentView!.subviews.compactMap { $0 as? NSStackView }.first!
+let login = column.arrangedSubviews.compactMap { $0 as? NSButton }.first { $0.title == "로그인 시 자동 실행" }!
+var requestedLogin: Bool?
+ui.onLoginChange = { requestedLogin = $0 }
+ui.updateLoginItem(enabled: false, requiresApproval: false)
+expect(login.state == .off && requestedLogin == nil, "Reading system login status does not register a login item")
+login.performClick(nil)
+expect(requestedLogin == true, "Checking the login option requests registration")
+ui.updateLoginItem(enabled: true, requiresApproval: true)
+expect(login.state == .on && login.title.contains("승인 필요"), "Pending system approval is visible")
+login.performClick(nil)
+expect(requestedLogin == false, "Unchecking the login option requests removal")
+ui.updateLoginItem(enabled: false, requiresApproval: false)
+expect(login.state == .off, "External login item changes are reflected")
+
 if CommandLine.arguments.count > 2 {
     let output = URL(fileURLWithPath: CommandLine.arguments[2])
     try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)

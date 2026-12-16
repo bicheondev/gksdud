@@ -19,6 +19,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu(), appItem = NSMenuItem(), appMenu = NSMenu()
         appMenu.addItem(withTitle: "gksdud 종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu; menu.addItem(appItem); NSApp.mainMenu = menu
+        setup.onLoginChange = { [weak self] enabled in
+            do {
+                if enabled { try SMAppService.mainApp.register() }
+                else { try SMAppService.mainApp.unregister() }
+                self?.refreshLoginItem()
+                if SMAppService.mainApp.status == .requiresApproval {
+                    SMAppService.openSystemSettingsLoginItems()
+                }
+            } catch {
+                self?.refreshLoginItem()
+                self?.show(error)
+            }
+        }
+        refreshLoginItem()
         setup.onAction = { [weak self] in self?.performSetupAction() }
         engine.onError = { [weak self] error in self?.show(error) }
         for name in ["com.apple.screenIsLocked", "com.apple.screenIsUnlocked"] {
@@ -45,13 +59,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer?.tolerance = 0.2
         RunLoop.main.add(timer!, forMode: .common)
         reconcile()
-        registerLoginItem()
     }
-    private func registerLoginItem() {
-        do {
-            if SMAppService.mainApp.status == .notRegistered { try SMAppService.mainApp.register() }
-            if SMAppService.mainApp.status == .requiresApproval { show(SetupError.login) }
-        } catch { show(error) }
+    private func refreshLoginItem() {
+        let status = SMAppService.mainApp.status
+        setup.updateLoginItem(enabled: status == .enabled || status == .requiresApproval,
+                              requiresApproval: status == .requiresApproval)
     }
     private func reconcile() {
         guard !busy else { return }
@@ -72,9 +84,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try engine.start()
             if engine.ready {
                 lastProblem = nil
-                lastSetupState = .ready
                 setup.update(.ready)
-                setup.hide()
+                if lastSetupState != .ready { setup.hide() }
+                lastSetupState = .ready
             }
         } catch { show(error) }
     }
@@ -94,10 +106,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         default: lastProblem = nil; reconcile()
         }
     }
-    func applicationDidBecomeActive(_ notification: Notification) { reconcile() }
+    func applicationDidBecomeActive(_ notification: Notification) { refreshLoginItem(); reconcile() }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         reconcile()
-        if !engine.ready { setup.show() }
+        refreshLoginItem()
+        setup.show()
         return false
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

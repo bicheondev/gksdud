@@ -24,7 +24,7 @@ struct ShortcutStore {
 }
 
 enum SetupError: LocalizedError {
-    case shortcut, shortcutConflict, inputSources, eventTap, selection, login
+    case shortcut, shortcutConflict, inputSources, eventTap, selection
     var errorDescription: String? {
         switch self {
         case .shortcut: return "입력 소스 단축키를 적용하지 못했습니다"
@@ -32,7 +32,6 @@ enum SetupError: LocalizedError {
         case .inputSources: return "시스템 설정에서 한국어와 영어 입력 소스를 추가해 주세요"
         case .eventTap: return "키보드 권한을 반영하려면 앱을 다시 실행해 주세요"
         case .selection: return "입력 소스를 전환하지 못했습니다"
-        case .login: return "로그인 항목에서 gksdud를 허용해 주세요"
         }
     }
 }
