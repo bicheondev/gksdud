@@ -33,20 +33,33 @@ final class SwitchEngine {
     private var busy = false
     private var running = false
     var onError: ((Error) -> Void)?
-    var ready: Bool { running && tap.map { CGEvent.tapIsEnabled(tap: $0) } == true }
+    private let hotKey = InputHotKey()
+    var ready: Bool { running && (hotKey.active || tap.map { CGEvent.tapIsEnabled(tap: $0) } == true) }
 
     init(mappings: KeyboardMapping = KeyboardMapping(), shortcut: InputShortcut = InputShortcut()) {
         self.mappings = mappings; self.shortcut = shortcut
     }
-    func start() throws {
+    func start(canPost: Bool) throws {
         guard !busy else { return }
-        busy = true; defer { busy = false }
         sources.reload()
+        let useHotKey = !canPost
+        if running && (useHotKey != hotKey.active || !sources.ready) { try stop() }
+        busy = true; defer { busy = false }
         guard sources.ready else { throw SetupError.inputSources }
         if ready { _ = try mappings.reconcile(enabled: true); return }
-        try createTap()
         do {
-            try shortcut.apply()
+            if canPost {
+                try createTap()
+                try shortcut.apply()
+            } else {
+                // Keep the user's system shortcut intact when we cannot send events.
+                try shortcut.restore()
+                try hotKey.register { [weak self] in
+                    guard let self, self.running else { return }
+                    do { try self.sources.selectAlternate() }
+                    catch { self.onError?(error) }
+                }
+            }
             let count = try mappings.reconcile(enabled: true)
             running = true
             if count == 0 { throw KeyboardError.enumeration }
@@ -60,7 +73,7 @@ final class SwitchEngine {
                 // Leave F19's native shortcut intact if a device could not be restored.
                 onError?(error)
             }
-            removeTap()
+            removeHandlers()
             throw error
         }
     }
@@ -70,9 +83,10 @@ final class SwitchEngine {
         running = false
         try mappings.reconcile(enabled: false)
         try shortcut.restore()
-        removeTap()
+        removeHandlers()
     }
-    private func removeTap() {
+    private func removeHandlers() {
+        hotKey.unregister()
         if let runLoopSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes) }
         if let tap { CFMachPortInvalidate(tap) }
         tap = nil; runLoopSource = nil; gate.release()

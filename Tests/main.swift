@@ -100,11 +100,36 @@ expect(!selectSourcesInHelpers(["invalid-source"], executable: helper, canContin
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 app.finishLaunching()
+if ProcessInfo.processInfo.environment["GKSDUD_TEST_HOTKEY"] == "1" {
+    let hotKey = InputHotKey()
+    var presses = 0
+    try hotKey.register { presses += 1 }
+    func sendHotKey(_ kind: Int) {
+        var event: EventRef?
+        var id = InputHotKey.id
+        precondition(CreateEvent(nil, OSType(kEventClassKeyboard), UInt32(kind), 0, 0, &event) == noErr)
+        defer { ReleaseEvent(event) }
+        precondition(SetEventParameter(event, EventParamName(kEventParamDirectObject),
+                     EventParamType(typeEventHotKeyID), MemoryLayout<EventHotKeyID>.size, &id) == noErr)
+        _ = SendEventToEventTarget(event, GetApplicationEventTarget())
+    }
+    sendHotKey(kEventHotKeyPressed)
+    sendHotKey(kEventHotKeyPressed)
+    expect(presses == 1, "Hotkey suppresses repeated keydown")
+    sendHotKey(kEventHotKeyReleased)
+    sendHotKey(kEventHotKeyPressed)
+    expect(presses == 2, "Hotkey switches on the next press")
+    hotKey.unregister()
+    sendHotKey(kEventHotKeyPressed)
+    expect(presses == 2 && !hotKey.active, "No callback after stopping")
+    try hotKey.register { presses += 1 }
+    sendHotKey(kEventHotKeyPressed)
+    expect(presses == 3, "Hotkey works again after wake")
+    hotKey.unregister()
+}
 let ui = PermissionWindow()
 ui.update(.permission)
 expect(ui.window.contentView!.bounds.size == NSSize(width: 320, height: 240), "Compact setup window")
-ui.update(.eventAccess)
-expect(ui.state == .eventAccess, "Event posting has its own setup state")
 ui.update(.ready)
 expect(ui.state == .ready, "Ready follows actual engine startup")
 let column = ui.window.contentView!.subviews.compactMap { $0 as? NSStackView }.first!

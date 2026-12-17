@@ -1,11 +1,10 @@
 import AppKit
 
 enum SetupState: Equatable {
-    case permission, eventAccess, ready, problem(String)
+    case permission, ready, problem(String)
     var title: String {
         switch self {
         case .permission: return "키보드 제어를 허용해 주세요"
-        case .eventAccess: return "키보드 제어 권한을 확인해 주세요"
         case .ready: return "한영 전환 준비 완료"
         case .problem: return "한영 전환을 시작하지 못했습니다"
         }
@@ -13,7 +12,6 @@ enum SetupState: Equatable {
     var detail: String {
         switch self {
         case .permission: return "시스템 설정에서 gksdud를 허용해 주세요\n이미 켰다면 목록에서 제거한 뒤 다시 추가해 주세요"
-        case .eventAccess: return "이미 허용했다면 앱을 다시 실행해 주세요\n계속되면 목록에서 제거한 뒤 다시 추가해 주세요"
         case .ready: return "Caps Lock으로 한영 전환\n앱을 닫아도 백그라운드에서 동작합니다"
         case .problem(let message): return message
         }
@@ -21,7 +19,6 @@ enum SetupState: Equatable {
     var action: String {
         switch self {
         case .permission: return "시스템 설정 열기"
-        case .eventAccess: return "권한 다시 확인"
         case .ready: return "닫기"
         case .problem: return "다시 시도"
         }

@@ -57,6 +57,15 @@ final class InputSources {
         }
         return result
     }
+    func selectAlternate() throws {
+        guard let current, let target = alternateSource(current: current, available: available,
+                                                        history: available.count > 2 ? history() : []) else {
+            throw SetupError.inputSources
+        }
+        let filter = [kTISPropertyInputSourceID as String: target.id] as CFDictionary
+        guard let list = TISCreateInputSourceList(filter, false)?.takeRetainedValue() as? [TISInputSource],
+              let source = list.first, TISSelectInputSource(source) == noErr else { throw SetupError.selection }
+    }
     func prepareSwitch(canContinue: () -> Bool) throws {
         guard let current, let target = alternateSource(current: current, available: available, history: history()) else {
             throw SetupError.inputSources

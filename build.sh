@@ -31,7 +31,7 @@ sign() {
     codesign --force --sign "$identity" "$timestamp" --options runtime --identifier "$2" "$1"
 }
 common=(-swift-version 5 -target arm64-apple-macos13.0 -module-cache-path "$stage/modules" -import-objc-header Bridge.h)
-core=(Sources/KeyboardMapping.swift Sources/HIDKeyboard.swift Sources/InputShortcut.swift Sources/InputSources.swift Sources/SourceSelection.swift Sources/SwitchEngine.swift Sources/PermissionWindow.swift Sources/LegacyCleanup.swift)
+core=(Sources/InputHotKey.swift Sources/KeyboardMapping.swift Sources/HIDKeyboard.swift Sources/InputShortcut.swift Sources/InputSources.swift Sources/SourceSelection.swift Sources/SwitchEngine.swift Sources/PermissionWindow.swift Sources/LegacyCleanup.swift)
 swiftc "${common[@]}" -O Helper/main.swift -framework Carbon -o "$app/Contents/Helpers/SwitchSource"
 sign "$app/Contents/Helpers/SwitchSource" io.gksdud.inputswitch.source
 swiftc "${common[@]}" -Onone "${core[@]}" Tests/main.swift -framework AppKit -framework Carbon -framework IOKit -o "$stage/tests"

@@ -69,11 +69,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !busy else { return }
         busy = true; defer { busy = false }
         let trusted = AXIsProcessTrusted()
-        let canPost = CGPreflightPostEventAccess()
-        guard trusted && canPost && !away else {
+        guard trusted && !away else {
             do { try engine.stop() } catch { show(error); return }
             if away { return }
-            let state: SetupState = trusted ? .eventAccess : .permission
+            let state: SetupState = .permission
             setup.update(state)
             if lastSetupState != state { setup.show() }
             lastSetupState = state
@@ -81,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         do {
             try restorePreviousBuild()
-            try engine.start()
+            try engine.start(canPost: CGPreflightPostEventAccess())
             if engine.ready {
                 lastProblem = nil
                 setup.update(.ready)
@@ -98,9 +97,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private func performSetupAction() {
         switch setup.state {
-        case .permission, .eventAccess:
+        case .permission:
             _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
-            if AXIsProcessTrusted(), !CGPreflightPostEventAccess() { _ = CGRequestPostEventAccess() }
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
         case .ready: setup.hide()
         default: lastProblem = nil; reconcile()
