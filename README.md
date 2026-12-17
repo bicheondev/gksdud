@@ -2,9 +2,9 @@
 
 Caps Lock 전환만 남긴 개인용 포크입니다. 원본 프로젝트의 공식 배포가 아닙니다.
 
-**기존 시험판 배포 중단 안내:** macOS에서 악성코드 차단 및 휴지통 이동이 보고됐습니다. 기존 DMG의 서명 검사에서 `CSSMERR_TP_CERT_REVOKED`가 확인됐습니다. 인증서 폐기 사유와 별도 탐지 여부는 아직 확정되지 않았습니다. 기존 DMG의 실행을 우회하지 마세요. Developer ID 서명과 Apple 공증을 통과한 새 설치파일은 아직 배포하지 않았습니다.
+**preview.1 사용 중단** — 기존 앱은 macOS에서 악성코드로 차단됐고 서명 검사에서 인증서 폐기 오류가 확인됐습니다. 폐기 이유와 별도 탐지 여부는 미확인입니다. 기존 파일을 복원하거나 실행하지 마세요.
 
-이 배포는 Apple 개발 인증서로 서명했으며 Developer ID 배포 서명이나 Apple 공증을 받지 않았습니다. 다른 Mac에서 실행이 차단될 수 있습니다. 실제 설치 환경의 권한 허용과 연속 타이핑 검증은 아직 완료하지 않았습니다.
+[preview.2 시험판](https://github.com/bicheondev/gksdud/releases/tag/capslock-v3.0.0-preview.2)은 Apple Silicon용 ad-hoc 서명 빌드입니다. Apple 공증과 개발자 신원 확인을 받지 않았습니다. 실제 동료 Mac에서 첫 승인과 재로그인 동작은 아직 검증하지 않았습니다.
 
 Apple Silicon Mac에서 Caps Lock으로 한국어와 영어를 전환합니다.
 
@@ -12,7 +12,8 @@ Apple Silicon Mac에서 Caps Lock으로 한국어와 영어를 전환합니다.
 
 1. 실행 중인 이전 gksdud를 종료합니다. 창이 없으면 활성 상태 보기에서 종료합니다.
 2. `gksdud-apple-silicon.dmg`를 열고 앱을 Applications 폴더로 끌어놓습니다.
-3. Applications의 gksdud를 실행하고 키보드 제어 권한을 허용합니다.
+3. Applications에서 실행합니다. 개발자를 확인할 수 없다는 안내가 뜨면 파일 출처와 해시를 확인한 후 [Apple 안내](https://support.apple.com/ko-kr/102445)에 따라 시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기를 선택합니다. macOS가 예외를 저장합니다. 악성코드, 손상, 휴지통 이동 경고가 나오면 실행을 중단하세요.
+4. 접근성 권한을 허용합니다. 자동 시작을 원하면 로그인 시 자동 실행을 체크합니다.
 
 서명이 바뀐 이전 버전의 권한은 켜져 보여도 적용되지 않을 수 있습니다. 이 경우 시스템 설정의 키보드 제어/접근성 권한 목록에서 기존 gksdud를 제거한 뒤, Applications의 새 앱을 다시 추가합니다. 앱은 권한과 이벤트 처리 준비를 매초 확인하고, 전환을 시작한 뒤 안내 창을 닫습니다. 권한 목록을 앱이 임의로 초기화하지 않습니다.
 
@@ -46,17 +47,19 @@ Apple Silicon Mac에서 Caps Lock으로 한국어와 영어를 전환합니다.
 
 ## 빌드
 
-Apple Silicon Mac과 Xcode 26 이상, 키체인에 영속적인 코드 서명 인증서가 필요합니다.
+Apple Silicon Mac과 Xcode 26 이상이 필요합니다. 미공증 시험판은 `GKSDUD_RELEASE=preview bash build.sh`로 생성하며 결과물은 `outputs/preview/`에 저장됩니다. 앱 교체 시 권한을 다시 허용해야 할 수 있습니다.
+
+개발용 인증서로 로컬 빌드하려면 다음 명령을 사용합니다.
 
 ```sh
 GKSDUD_SIGN_IDENTITY='<인증서 지문 또는 이름>' bash build.sh
 ```
 
-명시하지 않으면 사용 가능한 Apple 개발 서명 인증서를 선택합니다. 인증서를 생성하거나 키체인 신뢰 설정을 변경하지 않습니다. 임시 ad-hoc 서명은 권한이 빌드마다 달라질 수 있어 사용하지 않습니다.
+명시하지 않으면 사용 가능한 Apple 개발 서명 인증서를 선택합니다. 인증서를 생성하거나 키체인 신뢰 설정을 변경하지 않습니다.
 
 빌드는 회귀 검증, arm64 확인, 앱 서명 확인, DMG 무결성 확인을 수행합니다. 생성물은 `outputs/gksdud-apple-silicon.dmg`입니다. 기본 빌드는 로컬 개발용이며 배포하지 않습니다.
 
-공개 배포는 다음처럼 실행합니다. 유효한 Developer ID Application 인증서와 키체인에 저장된 notarytool 프로필이 필요합니다. 앱과 DMG 공증 및 티켓 첨부가 실패하면 배포 파일을 내보내지 않습니다.
+공증 배포는 다음처럼 실행합니다. 유효한 Developer ID Application 인증서와 키체인에 저장된 notarytool 프로필이 필요합니다. 앱과 DMG 공증 및 티켓 첨부가 실패하면 배포 파일을 내보내지 않습니다.
 
 ```sh
 GKSDUD_RELEASE=1 GKSDUD_SIGN_IDENTITY='Developer ID Application: ...' GKSDUD_NOTARY_PROFILE='프로필 이름' bash build.sh

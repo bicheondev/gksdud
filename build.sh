@@ -2,8 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [[ $(uname -m) == arm64 ]] || { echo 'Build on an Apple Silicon Mac.' >&2; exit 1; }
-# Public releases must be signed and notarized; local builds are for development only.
+# 1 requests notarization. The preview uses an explicit ad-hoc identity.
 release=${GKSDUD_RELEASE:-0}
+case "$release" in
+    0|1) ;;
+    preview) GKSDUD_SIGN_IDENTITY=- ;;
+    *) echo 'Expected GKSDUD_RELEASE=0, 1 or preview' >&2; exit 1 ;;
+esac
 if [[ "$release" == 1 ]]; then
     : "${GKSDUD_SIGN_IDENTITY:?Set a Developer ID Application identity for release}"
     : "${GKSDUD_NOTARY_PROFILE:?Set a notarytool keychain profile for release}"
@@ -12,6 +17,7 @@ if [[ "$release" == 1 ]]; then
     }
 fi
 output_dir=${GKSDUD_OUTPUT_DIR:-"$PWD/outputs"}
+if [[ "$release" == preview ]]; then output_dir="$output_dir/preview"; fi
 mkdir -p "$output_dir"
 stage=$(mktemp -d /private/tmp/gksdud-capslock.XXXXXX)
 app="$stage/gksdud.app"
